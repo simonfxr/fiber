@@ -5,7 +5,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#define STACK_SIZE ((size_t) 1024 * 16)
+#define STACK_SIZE ((size_t) 1024 * 256)
 
 static void
 fiber_cleanup(Fiber *fiber, void *args)
@@ -74,6 +74,10 @@ main(int argc, char *argv[])
     require(fiber_stack_free_size(&fiber) < STACK_SIZE);
     println("in main()");
     fiber_switch(&toplevel, &fiber);
+
+    /* This reservation fits; probing below it would hit the low guard. */
+    void *buf;
+    fiber_reserve_return(&fiber, run_put_str, &buf, STACK_SIZE * 3 / 4 + 1);
     fiber_destroy(&fiber);
 
     test_main_end();

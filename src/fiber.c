@@ -303,11 +303,13 @@ probe_stack(volatile char *sp0, size_t sz, size_t pgsz)
 #if HU_COMP_GNUC_P
     __asm__ __volatile__("" : : "r"(sp) : "memory");
 #endif
-    size_t i = 0;
-    while (i < sz) {
-        *(volatile uintptr_t *) sp |= (uintptr_t) 0;
-        i += pgsz;
-        sp -= pgsz;
+    /* Walk from the old SP down to the aligned buffer, never past it. */
+    size_t remaining = sz;
+    while (remaining != 0) {
+        size_t step = remaining < pgsz ? remaining : pgsz;
+        sp -= step;
+        *sp = 0;
+        remaining -= step;
     }
 
 #ifdef HAVE_probe_stack_weak_dummy
@@ -324,15 +326,15 @@ fiber_reserve_return(Fiber *fbr,
     NULL_CHECK(fbr, "Fiber cannot be NULL");
     assert(!fiber_is_executing(fbr));
 
-    char *sp = hu_cxx_static_cast(char *, fbr->regs.sp);
+    char *old_sp = hu_cxx_static_cast(char *, fbr->regs.sp);
     size_t arg_align =
       ARG_ALIGNMENT > STACK_ALIGNMENT ? ARG_ALIGNMENT : STACK_ALIGNMENT;
-    sp = stack_align_n(sp - args_size, arg_align);
+    char *sp = stack_align_n(old_sp - args_size, arg_align);
     *args_dest = sp;
 
     size_t pgsz = get_page_size();
     if (hu_unlikely(args_size > pgsz - 100))
-        probe_stack(sp, args_size, pgsz);
+        probe_stack(old_sp, (size_t) (old_sp - sp), pgsz);
 
     assert(is_stack_aligned(sp));
 
