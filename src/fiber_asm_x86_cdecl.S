@@ -83,3 +83,7 @@ END_FUNC(fiber_asm_exec_on_stack)
 .align_check_failed:
   jmp ENTRY(fiber_align_check_failed)
 #endif
+
+#if HU_OBJFMT_ELF_P
+  .section .note.GNU-stack, "", @progbits
+#endif

@@ -54,3 +54,5 @@ END_FUNC(fiber_asm_exec_on_stack)
 align_check_failed:
   b fiber_align_check_failed
 #endif
+
+  .section .note.GNU-stack, "", %progbits
